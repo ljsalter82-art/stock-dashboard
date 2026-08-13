@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Stock Dashboard</title>
+
+<style>
+
+body{
+    font-family:Arial;
+    max-width:1000px;
+    margin:auto;
+    padding:20px;
+    background:#f4f6f8;
+}
+
+h1{
+    text-align:center;
+}
+
+.controls{
+    margin-bottom:20px;
+    display:flex;
+    gap:10px;
+}
+
+input{
+    padding:10px;
+    flex-grow:1;
+}
+
+button{
+    padding:10px 20px;
+    cursor:pointer;
+}
+
+.stock-card{
+    background:white;
+    padding:15px;
+    margin-bottom:10px;
+    border-radius:10px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.1);
+}
+
+.green{
+    color:green;
+}
+
+.red{
+    color:red;
+}
+
+.small{
+    color:#666;
+    font-size:12px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>📈 Live Stock Dashboard</h1>
+
+<div class="controls">
+<input id="symbolInput" placeholder="Add Stock (e.g. AAPL)">
+<button onclick="addStock()">Add</button>
+</div>
+
+<div id="stocks"></div>
+
+<script>
+
+const API_KEY = "demo"; // replace with real API key
+
+let watchlist =
+JSON.parse(localStorage.getItem("watchlist"))
+|| ["PXEN","MHA"];
+
+function saveWatchlist(){
+ localStorage.setItem(
+    "watchlist",
+    JSON.stringify(watchlist)
+ );
+}
+
+function addStock(){
+
+ let symbol =
+ document
+ .getElementById("symbolInput")
+ .value
+ .toUpperCase()
+ .trim();
+
+ if(symbol && !watchlist.includes(symbol)){
+     watchlist.push(symbol);
+     saveWatchlist();
+     loadStocks();
+ }
+
+ document.getElementById("symbolInput").value="";
+}
+
+function removeStock(symbol){
+
+ watchlist =
+ watchlist.filter(s => s !== symbol);
+
+ saveWatchlist();
+
+ loadStocks();
+}
+
+async function loadStocks(){
+
+ const container =
+ document.getElementById("stocks");
+
+ container.innerHTML =
+ "<p>Loading...</p>";
+
+ let html = "";
+
+ for(const symbol of watchlist){
+
+    try{
+
+       const url =
+       `https://financialmodelingprep.com/api/v3/quote/${symbol}?apikey=${API_KEY}`;
+
+       const response =
+       await fetch(url);
+
+       const data =
+       await response.json();
+
+       if(data.length){
+
+           const stock =
+           data[0];
+
+           const cls =
+           stock.change >= 0
+           ? "green"
+           : "red";
+
+           html += `
+           <div class="stock-card">
+
+                <h2>${stock.symbol}</h2>
+
+                <p>
+                Price:
+                <strong>$${stock.price}</strong>
+                </p>
+
+                <p class="${cls}">
+                ${stock.change.toFixed(2)}
+                (${stock.changesPercentage.toFixed(2)}%)
+                </p>
+
+                <button
+                onclick="removeStock('${stock.symbol}')">
+                Remove
+                </button>
+
+           </div>
+           `;
+       }
+
+    }catch(err){
+
+      console.log(err);
+
+    }
+ }
+
+ container.innerHTML = html;
+}
+
+loadStocks();
+
+setInterval(loadStocks,60000);
+
+</script>
+
+</body>
+</html>
